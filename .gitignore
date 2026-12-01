@@ -1,0 +1,12 @@
+# Xcode
+DerivedData/
+build/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.moved-aside
+# macOS / Windows
+.DS_Store
+Thumbs.db
+# CI
+build.log

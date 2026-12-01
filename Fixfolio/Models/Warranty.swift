@@ -19,11 +19,17 @@ final class Warranty {
     /// Set this (or append to `device.warranties`). Never set both.
     var device: Device?
 
-    var isActive: Bool { endDate >= Date.now }
+    var isActive: Bool {
+        let calendar = Calendar.current
+        return calendar.startOfDay(for: endDate) >= calendar.startOfDay(for: Date.now)
+    }
 
     /// Negative once expired.
     var daysRemaining: Int {
-        Calendar.current.dateComponents([.day], from: Date.now, to: endDate).day ?? 0
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date.now)
+        let expirationDate = calendar.startOfDay(for: endDate)
+        return calendar.dateComponents([.day], from: today, to: expirationDate).day ?? 0
     }
 
     init(

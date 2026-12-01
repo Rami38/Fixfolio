@@ -7,6 +7,7 @@ struct WarrantySection: View {
     let device: Device
     @State private var isAddingWarranty = false
     @State private var selectedWarranty: Warranty?
+    @State private var deleteErrorMessage: String?
 
     var body: some View {
         Section("Warranties") {
@@ -43,7 +44,11 @@ struct WarrantySection: View {
                 .buttonStyle(.plain)
                 .swipeActions {
                     Button("Delete", role: .destructive) {
-                        WarrantyFormViewModel.delete(warranty, in: context)
+                        do {
+                            try WarrantyFormViewModel.delete(warranty, in: context)
+                        } catch {
+                            deleteErrorMessage = "The warranty could not be deleted. \(error.localizedDescription)"
+                        }
                     }
                 }
             }
@@ -59,6 +64,17 @@ struct WarrantySection: View {
         }
         .sheet(item: $selectedWarranty) { warranty in
             WarrantyFormView(device: device, warranty: warranty)
+        }
+        .alert(
+            "Couldn’t Delete Warranty",
+            isPresented: Binding(
+                get: { deleteErrorMessage != nil },
+                set: { if !$0 { deleteErrorMessage = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) { deleteErrorMessage = nil }
+        } message: {
+            Text(deleteErrorMessage ?? "")
         }
     }
 }

@@ -47,9 +47,10 @@ final class WarrantyFormViewModel {
         }
     }
 
-    func save(in context: ModelContext) {
+    func save(in context: ModelContext) throws {
         guard canSave else { return }
 
+        let isNewWarranty = warranty == nil
         let target = warranty ?? Warranty(
             provider: provider.trimmingCharacters(in: .whitespacesAndNewlines),
             startDate: startDate,
@@ -64,12 +65,26 @@ final class WarrantyFormViewModel {
         target.coverageNotes = coverageNotes.trimmingCharacters(in: .whitespacesAndNewlines)
         target.receiptImageData = receiptImageData
 
-        if warranty == nil {
+        if isNewWarranty {
+            context.insert(target)
             target.device = device
+        }
+
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
         }
     }
 
-    static func delete(_ warranty: Warranty, in context: ModelContext) {
+    static func delete(_ warranty: Warranty, in context: ModelContext) throws {
         context.delete(warranty)
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            throw error
+        }
     }
 }

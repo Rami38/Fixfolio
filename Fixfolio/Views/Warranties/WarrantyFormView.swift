@@ -9,7 +9,7 @@ struct WarrantyFormView: View {
     @State private var viewModel: WarrantyFormViewModel
     @State private var selectedPhoto: PhotosPickerItem?
     @State private var isShowingReceipt = false
-    @State private var photoErrorMessage: String?
+    @State private var errorMessage: String?
 
     init(device: Device, warranty: Warranty? = nil) {
         _viewModel = State(
@@ -61,8 +61,12 @@ struct WarrantyFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
-                        viewModel.save(in: context)
-                        dismiss()
+                        do {
+                            try viewModel.save(in: context)
+                            dismiss()
+                        } catch {
+                            errorMessage = "The warranty could not be saved. \(error.localizedDescription)"
+                        }
                     }
                     .disabled(!viewModel.canSave)
                 }
@@ -72,25 +76,25 @@ struct WarrantyFormView: View {
                 Task {
                     do {
                         guard let data = try await newPhoto.loadTransferable(type: Data.self) else {
-                            photoErrorMessage = "The selected photo could not be loaded."
+                            errorMessage = "The selected photo could not be loaded."
                             return
                         }
                         viewModel.receiptImageData = data
                     } catch {
-                        photoErrorMessage = "The selected photo could not be loaded."
+                        errorMessage = "The selected photo could not be loaded. \(error.localizedDescription)"
                     }
                 }
             }
             .alert(
-                "Receipt Photo",
+                "Warranty",
                 isPresented: Binding(
-                    get: { photoErrorMessage != nil },
-                    set: { if !$0 { photoErrorMessage = nil } }
+                    get: { errorMessage != nil },
+                    set: { if !$0 { errorMessage = nil } }
                 )
             ) {
-                Button("OK", role: .cancel) { photoErrorMessage = nil }
+                Button("OK", role: .cancel) { errorMessage = nil }
             } message: {
-                Text(photoErrorMessage ?? "")
+                Text(errorMessage ?? "")
             }
             .fullScreenCover(isPresented: $isShowingReceipt) {
                 if let data = viewModel.receiptImageData,

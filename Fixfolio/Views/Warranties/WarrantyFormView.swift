@@ -1,0 +1,161 @@
+import PhotosUI
+import SwiftData
+import SwiftUI
+import UIKit
+
+struct WarrantyFormView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
+    @State private var viewModel: WarrantyFormViewModel
+    @State private var selectedPhoto: PhotosPickerItem?
+    @State private var isShowingReceipt = false
+    @State private var photoErrorMessage: String?
+
+    init(device: Device, warranty: Warranty? = nil) {
+        _viewModel = State(
+            initialValue: WarrantyFormViewModel(device: device, warranty: warranty)
+        )
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Warranty") {
+                    TextField("Provider", text: $viewModel.provider)
+                    DatePicker(
+                        "Start date",
+                        selection: $viewModel.startDate,
+                        displayedComponents: .date
+                    )
+                    DatePicker(
+                        "End date",
+                        selection: $viewModel.endDate,
+                        in: viewModel.startDate...,
+                        displayedComponents: .date
+                    )
+                } footer: {
+                    if let validationMessage = viewModel.validationMessage {
+                        Text(validationMessage)
+                            .foregroundStyle(.red)
+                    }
+                }
+
+                Section("Purchase details") {
+                    TextField("Store", text: $viewModel.storeName)
+                    TextField("Receipt number", text: $viewModel.receiptNumber)
+                    TextField(
+                        "Coverage notes",
+                        text: $viewModel.coverageNotes,
+                        axis: .vertical
+                    )
+                    .lineLimit(3...6)
+                }
+
+                receiptSection
+            }
+            .navigationTitle(viewModel.isEditing ? "Edit Warranty" : "New Warranty")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") {
+                        viewModel.save(in: context)
+                        dismiss()
+                    }
+                    .disabled(!viewModel.canSave)
+                }
+            }
+            .onChange(of: selectedPhoto) { _, newPhoto in
+                guard let newPhoto else { return }
+                Task {
+                    do {
+                        guard let data = try await newPhoto.loadTransferable(type: Data.self) else {
+                            photoErrorMessage = "The selected photo could not be loaded."
+                            return
+                        }
+                        viewModel.receiptImageData = data
+                    } catch {
+                        photoErrorMessage = "The selected photo could not be loaded."
+                    }
+                }
+            }
+            .alert(
+                "Receipt Photo",
+                isPresented: Binding(
+                    get: { photoErrorMessage != nil },
+                    set: { if !$0 { photoErrorMessage = nil } }
+                )
+            ) {
+                Button("OK", role: .cancel) { photoErrorMessage = nil }
+            } message: {
+                Text(photoErrorMessage ?? "")
+            }
+            .fullScreenCover(isPresented: $isShowingReceipt) {
+                if let data = viewModel.receiptImageData,
+                   let image = UIImage(data: data) {
+                    WarrantyReceiptView(image: image)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var receiptSection: some View {
+        Section("Receipt") {
+            if let data = viewModel.receiptImageData,
+               let image = UIImage(data: data) {
+                Button {
+                    isShowingReceipt = true
+                } label: {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: .infinity, maxHeight: 220)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .accessibilityLabel("View receipt full screen")
+                }
+                .buttonStyle(.plain)
+
+                PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                    Label("Replace Photo", systemImage: "photo.badge.plus")
+                }
+
+                Button("Remove Photo", role: .destructive) {
+                    selectedPhoto = nil
+                    viewModel.receiptImageData = nil
+                }
+            } else {
+                PhotosPicker(selection: $selectedPhoto, matching: .images) {
+                    Label("Attach Receipt Photo", systemImage: "photo.badge.plus")
+                }
+            }
+        }
+    }
+}
+
+private struct WarrantyReceiptView: View {
+    @Environment(\.dismiss) private var dismiss
+    let image: UIImage
+
+    var body: some View {
+        NavigationStack {
+            ScrollView([.horizontal, .vertical]) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .padding()
+            }
+            .background(Color.black)
+            .navigationTitle("Receipt")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+    }
+}

@@ -18,7 +18,7 @@ struct WarrantyFormView: View {
     }
 
     private var canSave: Bool {
-        selectedPhoto == nil && viewModel.canSave
+        selectedPhoto == nil && !viewModel.isScanning && viewModel.canSave
     }
 
     var body: some View {
@@ -58,6 +58,7 @@ struct WarrantyFormView: View {
                 }
 
                 receiptSection
+                scanResultsSection
             }
             .navigationTitle(viewModel.isEditing ? "Edit Warranty" : "New Warranty")
             .navigationBarTitleDisplayMode(.inline)
@@ -140,6 +141,16 @@ struct WarrantyFormView: View {
                 }
                 .buttonStyle(.plain)
 
+                if viewModel.isScanning {
+                    ProgressView("Reading receipt…")
+                } else {
+                    Button {
+                        Task { await scanReceipt() }
+                    } label: {
+                        Label("Scan Receipt (on-device AI)", systemImage: "text.viewfinder")
+                    }
+                }
+
                 PhotosPicker(selection: $selectedPhoto, matching: .images) {
                     Label("Replace Photo", systemImage: "photo.badge.plus")
                 }
@@ -153,6 +164,30 @@ struct WarrantyFormView: View {
                     Label("Attach Receipt Photo", systemImage: "photo.badge.plus")
                 }
             }
+        }
+    }
+
+    /// What the scanner filled in, so the user can check it before saving.
+    @ViewBuilder
+    private var scanResultsSection: some View {
+        if !viewModel.scanFindings.isEmpty {
+            Section {
+                ForEach(viewModel.scanFindings, id: \.self) { finding in
+                    Label(finding, systemImage: "sparkles")
+                }
+            } header: {
+                Text("Found on receipt")
+            } footer: {
+                Text("Read on this device with Apple's Vision text recognition. Check the fields above before saving.")
+            }
+        }
+    }
+
+    private func scanReceipt() async {
+        await viewModel.scanReceipt()
+        if let message = viewModel.scanErrorMessage {
+            errorMessage = message
+            viewModel.scanErrorMessage = nil
         }
     }
 }

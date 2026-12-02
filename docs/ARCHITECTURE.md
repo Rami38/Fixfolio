@@ -186,6 +186,25 @@ RootTabView (TabView)
   If that date has already passed but the warranty is still active, the reminder fires 5 seconds after saving; that's the demo path.
 - `NotificationPresenter` lets the banner show while the app is open.
 
+### Receipt scanner (on-device AI)
+
+```
+WarrantyFormView ── "Scan Receipt" ──► WarrantyFormViewModel.scanReceipt()
+                                         │
+                                         ▼
+                 ReceiptScanner (Vision VNRecognizeTextRequest: ML text recognition, runs on the device)
+                                         │  lines of text, top to bottom
+                                         ▼
+                 ReceiptParser (plain Swift rules: store, date, total, receipt #) ── tested in CI
+                                         │
+                                         ▼
+                 apply(result): fills empty fields, sets the purchase date, end date = +1 year
+```
+
+- No API key, no internet, no cost, works in the simulator.
+- Vision does the "AI" part (reading text from a photo); the parser is ordinary, explainable code.
+- We chose this over a cloud model (e.g. Gemini) because it needs no key in the repo, works offline during the demo, and keeps receipts private.
+
 ## 4. Folder structure
 
 ```

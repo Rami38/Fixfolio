@@ -145,7 +145,7 @@ private struct WarrantyReceiptView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView([.horizontal, .vertical]) {
+            ScrollView {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()

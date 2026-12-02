@@ -40,6 +40,7 @@ struct WarrantySection: View {
                             .font(.caption.bold())
                             .foregroundStyle(.tertiary)
                     }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .swipeActions {

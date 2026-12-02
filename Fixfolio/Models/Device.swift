@@ -15,6 +15,11 @@ final class Device {
     var notes: String = ""
     var createdAt: Date = Date.now
 
+    /// Optional photo of the device (a small JPEG, see ImageResizer).
+    /// New optional field with a default, so existing stores migrate automatically.
+    @Attribute(.externalStorage)
+    var photoData: Data? = nil
+
     // The inverse is declared on THIS side only. Warranty.device has no @Relationship.
     @Relationship(deleteRule: .cascade, inverse: \Warranty.device)
     var warranties: [Warranty] = []

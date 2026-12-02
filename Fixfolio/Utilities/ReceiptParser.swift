@@ -3,14 +3,23 @@ import Foundation
 /// Turns the lines of text read from a receipt photo into useful fields.
 /// Pure Foundation (no Vision, no UI), so it can be tested on its own.
 struct ReceiptParser {
+    /// The most expensive product line, e.g. "IPHONE 15 PRO 128GB  1,399.00".
+    struct Item: Equatable {
+        var name: String
+        var price: Double
+    }
+
     struct Result: Equatable {
         var storeName: String?
         var purchaseDate: Date?
         var total: Double?
         var receiptNumber: String?
+        var mainItem: Item?
+        var brand: String?
 
         var isEmpty: Bool {
-            storeName == nil && purchaseDate == nil && total == nil && receiptNumber == nil
+            storeName == nil && purchaseDate == nil && total == nil
+                && receiptNumber == nil && mainItem == nil && brand == nil
         }
     }
 
@@ -19,13 +28,89 @@ struct ReceiptParser {
         let cleaned = lines
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
+        let item = mainItem(in: cleaned)
 
         return Result(
             storeName: storeName(in: cleaned),
             purchaseDate: purchaseDate(in: cleaned, now: now),
             total: total(in: cleaned),
-            receiptNumber: receiptNumber(in: cleaned)
+            receiptNumber: receiptNumber(in: cleaned),
+            mainItem: item,
+            brand: brand(in: (item.map { [$0.name] } ?? []) + cleaned)
         )
+    }
+
+    // MARK: - Main item and brand
+
+    /// Lines that hold money but are not products.
+    private static let nonProductWords = [
+        "total", "sub", "sous", "tax", "tps", "tvq", "gst", "qst", "pst", "hst",
+        "visa", "mastercard", "amex", "debit", "débit", "credit", "crédit", "interac",
+        "cash", "comptant", "change", "monnaie", "balance", "payment", "paiement",
+        "discount", "rabais", "savings", "économie", "tip", "pourboire",
+    ]
+
+    /// The line with the highest price that looks like a product (has a name, isn't a total or payment).
+    static func mainItem(in lines: [String]) -> Item? {
+        var best: Item?
+        for line in lines {
+            let lower = line.lowercased()
+            guard !nonProductWords.contains(where: { lower.contains($0) }),
+                  let price = amounts(in: line).last else { continue }
+
+            let name = productName(from: line)
+            guard name.filter(\.isLetter).count >= 3 else { continue }
+            if price > (best?.price ?? 0) {
+                best = Item(name: name, price: price)
+            }
+        }
+        return best
+    }
+
+    /// "IPHONE 15 PRO 128GB 1,399.00 $" → "IPHONE 15 PRO 128GB"
+    private static func productName(from line: String) -> String {
+        let pattern = #"(?<!\d)(\d{1,3}(?:[ ,.]\d{3})+|\d+)[.,](\d{2})(?!\d)"#
+        let withoutPrices = (try? NSRegularExpression(pattern: pattern))?
+            .stringByReplacingMatches(
+                in: line,
+                range: NSRange(location: 0, length: (line as NSString).length),
+                withTemplate: ""
+            ) ?? line
+        return withoutPrices
+            .components(separatedBy: .whitespaces)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+            .trimmingCharacters(in: CharacterSet(charactersIn: "$€£@=*- ").union(.whitespaces))
+    }
+
+    /// Known brands, matched as whole words. Product names also point to their maker.
+    private static let brands = [
+        "Apple", "Samsung", "Sony", "LG", "Google", "Microsoft", "Dell", "HP", "Lenovo",
+        "Asus", "Acer", "Bose", "Beats", "JBL", "Nintendo", "Canon", "Nikon", "Dyson",
+        "Whirlpool", "Bosch", "Garmin", "Fitbit", "Logitech", "Razer", "OnePlus",
+        "Xiaomi", "Huawei", "Panasonic", "Philips", "Frigidaire", "Sennheiser", "GoPro",
+    ]
+    private static let productBrands = [
+        "iphone": "Apple", "ipad": "Apple", "macbook": "Apple", "imac": "Apple",
+        "airpods": "Apple", "galaxy": "Samsung", "pixel": "Google", "surface": "Microsoft",
+        "xbox": "Microsoft", "playstation": "Sony", "thinkpad": "Lenovo", "switch": "Nintendo",
+    ]
+
+    static func brand(in lines: [String]) -> String? {
+        for line in lines {
+            for brand in brands where containsWord(brand, in: line) {
+                return brand
+            }
+            for (product, brand) in productBrands where containsWord(product, in: line) {
+                return brand
+            }
+        }
+        return nil
+    }
+
+    private static func containsWord(_ word: String, in line: String) -> Bool {
+        let pattern = "\\b" + NSRegularExpression.escapedPattern(for: word) + "\\b"
+        return line.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil
     }
 
     // MARK: - Store name

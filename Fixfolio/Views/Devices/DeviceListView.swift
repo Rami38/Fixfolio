@@ -25,11 +25,15 @@ struct DeviceListView: View {
             }
             .overlay {
                 if devices.isEmpty {
-                    ContentUnavailableView(
-                        "No Devices",
-                        systemImage: "laptopcomputer",
-                        description: Text("Tap + to add your first device.")
-                    )
+                    ContentUnavailableView {
+                        Label("No Devices Yet", systemImage: "laptopcomputer.and.iphone")
+                    } description: {
+                        Text("Tap + to add a device, or scan a receipt to fill it in automatically.")
+                    } actions: {
+                        Button("Add Device") { isShowingAddSheet = true }
+                            .buttonStyle(.borderedProminent)
+                        Button("Load Sample Data") { loadSampleData() }
+                    }
                 } else if visibleDevices.isEmpty {
                     ContentUnavailableView.search(text: viewModel.searchText)
                 }
@@ -46,12 +50,19 @@ struct DeviceListView: View {
                         isShowingAddSheet = true
                     }
                 }
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu("More", systemImage: "ellipsis.circle") {
+                        Button("Load Sample Data", systemImage: "tray.and.arrow.down") {
+                            loadSampleData()
+                        }
+                    }
+                }
             }
             .sheet(isPresented: $isShowingAddSheet) {
                 DeviceFormView()
             }
             .alert(
-                "Couldn't Delete Device",
+                "Something Went Wrong",
                 isPresented: Binding(
                     get: { errorMessage != nil },
                     set: { if !$0 { errorMessage = nil } }
@@ -61,6 +72,14 @@ struct DeviceListView: View {
             } message: {
                 Text(errorMessage ?? "")
             }
+        }
+    }
+
+    private func loadSampleData() {
+        do {
+            try viewModel.loadSampleData(in: context)
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 
@@ -77,34 +96,39 @@ struct DeviceListView: View {
 private struct DeviceRow: View {
     let device: Device
 
-    private var hasActiveWarranty: Bool {
-        device.warranties.contains { $0.isActive }
+    /// The active warranty that ends first, if any.
+    private var nextWarranty: Warranty? {
+        device.warranties.filter(\.isActive).min { $0.endDate < $1.endDate }
+    }
+
+    private var subtitle: String {
+        [device.brand, device.modelName].filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: device.category.systemImage)
-                .font(.title2)
-                .foregroundStyle(.tint)
-                .frame(width: 36)
+            DeviceIconView(device: device, size: 48)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(device.name)
-                if !device.brand.isEmpty {
-                    Text(device.brand)
+                    .font(.headline)
+                if !subtitle.isEmpty {
+                    Text(subtitle)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-            }
-
-            Spacer()
-
-            if hasActiveWarranty {
-                Image(systemName: "checkmark.shield.fill")
-                    .foregroundStyle(.green)
-                    .accessibilityLabel("Under warranty")
+                if let warranty = nextWarranty {
+                    if warranty.daysRemaining <= WarrantyOverviewViewModel.soonThreshold {
+                        StatusBadge(text: "\(warranty.daysRemaining) days left", systemImage: "exclamationmark.shield", color: .orange)
+                    } else {
+                        StatusBadge(text: "Under warranty", systemImage: "checkmark.shield", color: .green)
+                    }
+                } else if !device.warranties.isEmpty {
+                    StatusBadge(text: "Warranty expired", systemImage: "xmark.shield", color: .red)
+                }
             }
         }
+        .padding(.vertical, 4)
     }
 }
 

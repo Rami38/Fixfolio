@@ -8,6 +8,7 @@ struct DeviceListView: View {
     @State private var viewModel = DeviceListViewModel()
     @State private var isShowingAddSheet = false
     @State private var errorMessage: String?
+    @State private var isConfirmingDeleteAll = false
 
     var body: some View {
         let visibleDevices = viewModel.filtered(devices)
@@ -17,6 +18,12 @@ struct DeviceListView: View {
                 ForEach(visibleDevices) { device in
                     NavigationLink(value: device) {
                         DeviceRow(device: device)
+                    }
+                    // Long-press (or right-click in the simulator) a row to delete it.
+                    .contextMenu {
+                        Button("Delete", systemImage: "trash", role: .destructive) {
+                            delete([device])
+                        }
                     }
                 }
                 .onDelete { offsets in
@@ -55,11 +62,30 @@ struct DeviceListView: View {
                         Button("Load Sample Data", systemImage: "tray.and.arrow.down") {
                             loadSampleData()
                         }
+                        Button("Delete All Devices", systemImage: "trash", role: .destructive) {
+                            isConfirmingDeleteAll = true
+                        }
+                        .disabled(devices.isEmpty)
+                    }
+                }
+                // Edit shows a red ⊖ on every row: quicker than swiping with a mouse.
+                if !devices.isEmpty {
+                    ToolbarItem(placement: .topBarLeading) {
+                        EditButton()
                     }
                 }
             }
             .sheet(isPresented: $isShowingAddSheet) {
                 DeviceFormView()
+            }
+            .confirmationDialog(
+                "Delete all \(devices.count) devices?",
+                isPresented: $isConfirmingDeleteAll,
+                titleVisibility: .visible
+            ) {
+                Button("Delete All", role: .destructive) { delete(devices) }
+            } message: {
+                Text("Their warranties, receipts and repair history are deleted too. This can't be undone.")
             }
             .alert(
                 "Something Went Wrong",

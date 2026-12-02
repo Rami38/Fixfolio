@@ -7,6 +7,9 @@ import SwiftUI
 struct DeviceDetailView: View {
     let device: Device
     @State private var isEditing = false
+    @State private var isConfirmingDelete = false
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         List {
@@ -43,6 +46,13 @@ struct DeviceDetailView: View {
 
             WarrantySection(device: device)   // Dev B
             ServiceSection(device: device)    // Dev C
+
+            Section {
+                Button("Delete Device", systemImage: "trash", role: .destructive) {
+                    isConfirmingDelete = true
+                }
+                .frame(maxWidth: .infinity)
+            }
         }
         .navigationTitle(device.name)
         .navigationBarTitleDisplayMode(.inline)   // the header already shows the name in large type
@@ -53,6 +63,27 @@ struct DeviceDetailView: View {
         }
         .sheet(isPresented: $isEditing) {
             DeviceFormView(device: device)
+        }
+        .confirmationDialog(
+            "Delete \(device.name)?",
+            isPresented: $isConfirmingDelete,
+            titleVisibility: .visible
+        ) {
+            Button("Delete Device", role: .destructive) { deleteDevice() }
+        } message: {
+            Text("Its warranties, receipts and repair history are deleted too.")
+        }
+    }
+
+    /// Goes back to the list first, then deletes: this screen must not
+    /// redraw a device that no longer exists.
+    private func deleteDevice() {
+        let deviceToDelete = device
+        let context = context
+        dismiss()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(500))   // let the back animation finish
+            try? DeviceListViewModel().delete([deviceToDelete], in: context)
         }
     }
 

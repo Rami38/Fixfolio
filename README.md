@@ -57,10 +57,9 @@ Fixfolio/
 ├── Models/       SwiftData models: Device, Warranty, ServiceRecord, enums
 ├── ViewModels/   One ViewModel per form and per tab
 ├── Views/        Devices/, Warranties/, Service/, Overview/, Shared/
-└── Utilities/    Services and data helpers:
-                  ReceiptScanner, ReceiptParser, WarrantyReminders (services)
-                  SampleData, PreviewData (data)
-                  ImageResizer, CurrencyAmountInput, ModelContext+SaveOrRollback
+├── Data/         SampleData (demo devices) and PreviewData (in-memory store for previews)
+├── Services/     ReceiptScanner (Vision OCR), ReceiptParser, WarrantyReminders (notifications)
+└── Utilities/    Small helpers: ImageResizer, CurrencyAmountInput, ModelContext+SaveOrRollback
 Tests/            Unit tests for ReceiptParser and CurrencyAmountInput
 docs/             ARCHITECTURE.md (design details), TASKS.md (task split)
 ```
@@ -103,5 +102,5 @@ We first considered a cloud API (Gemini free tier), but chose on-device Vision f
 The unit tests in `Tests/` are standalone Swift files that run in CI (`.github/workflows/ios-build.yml`). To run one on a Mac:
 
 ```
-swiftc -o /tmp/parser-tests Fixfolio/Utilities/ReceiptParser.swift Tests/ReceiptParserTests.swift && /tmp/parser-tests
+swiftc -o /tmp/parser-tests Fixfolio/Services/ReceiptParser.swift Tests/ReceiptParserTests.swift && /tmp/parser-tests
 ```

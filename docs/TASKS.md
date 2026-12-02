@@ -37,9 +37,9 @@ Owns: `Views/Warranties/`, `ViewModels/WarrantyFormViewModel.swift`
 
 ## Dev C — Repair and maintenance history, plus CI owner
 
-Owns: `Views/Service/`, `ViewModels/ServiceRecordFormViewModel.swift`, `.github/`, `Utilities/PreviewData.swift`
+Owns: `Views/Service/`, `ViewModels/ServiceRecordFormViewModel.swift`, `.github/`, `Data/PreviewData.swift`
 
-- [ ] ★ `Utilities/PreviewData.swift`: an in-memory `ModelContainer` with 2 sample devices, a warranty and service records, used by everyone's `#Preview` (do this **first**; B needs it)
+- [ ] ★ `Data/PreviewData.swift`: an in-memory `ModelContainer` with 2 sample devices, a warranty and service records, used by everyone's `#Preview` (do this **first**; B needs it)
 - [ ] ★ `ServiceRecordFormViewModel(device:, record:)`: title required, cost ≥ 0
 - [ ] ★ `ServiceRecordFormView` sheet: title, `Picker` repair/maintenance (segmented), date, provider, cost, details
 - [ ] ★ `ServiceSection`: "Add Record" button, tap a row → edit sheet, swipe to delete, newest first

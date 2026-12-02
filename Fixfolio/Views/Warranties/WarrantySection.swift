@@ -79,3 +79,11 @@ struct WarrantySection: View {
         }
     }
 }
+
+#Preview("Warranties") {
+    let sample = PreviewData()
+    List {
+        WarrantySection(device: sample.phone)
+    }
+    .modelContainer(sample.container)
+}

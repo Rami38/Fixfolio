@@ -87,5 +87,5 @@ struct DeviceFormView: View {
 
 #Preview {
     DeviceFormView()
-        .modelContainer(for: Device.self, inMemory: true)
+        .modelContainer(PreviewData().container)
 }

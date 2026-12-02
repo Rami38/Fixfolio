@@ -1,4 +1,4 @@
-# Compile check only: no tests, no signing, no simulator boot.
+# Currency-input tests and iOS compile check. No signing or simulator boot.
 # macOS minutes cost 10x on private repos, so this runs only on PRs,
 # pushes to main, and manual runs.
 name: iOS Build
@@ -28,7 +28,14 @@ jobs:
           xcodebuild -version
           xcodebuild -list -project Fixfolio.xcodeproj
 
+      - name: Check currency input
+        run: |
+          xcrun swiftc Fixfolio/Utilities/CurrencyAmountInput.swift Tests/CurrencyAmountInputTests.swift \
+            -o "$RUNNER_TEMP/currency-amount-input-tests"
+          "$RUNNER_TEMP/currency-amount-input-tests"
+
       - name: Build for iOS Simulator
+        id: build-ios
         run: |
           set -o pipefail
           xcodebuild build \
@@ -40,7 +47,7 @@ jobs:
             2>&1 | tee build.log
 
       - name: Summarize errors
-        if: failure()
+        if: failure() && steps.build-ios.outcome == 'failure'
         run: |
           echo "## Compiler errors" >> "$GITHUB_STEP_SUMMARY"
           echo '```' >> "$GITHUB_STEP_SUMMARY"

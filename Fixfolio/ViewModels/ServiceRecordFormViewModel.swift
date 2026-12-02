@@ -17,17 +17,13 @@ final class ServiceRecordFormViewModel {
 
     private let device: Device
     private let record: ServiceRecord?
-    private let decimalSeparator = Locale.current.decimalSeparator ?? "."
+    private let costInput = CurrencyAmountInput()
 
     var isEditing: Bool { record != nil }
     var canSave: Bool { !trimmed(title).isEmpty && costValidationMessage == nil }
 
     var costValidationMessage: String? {
-        guard !trimmed(costText).isEmpty else { return nil }
-        guard let cost = parsedCost, cost.isFinite, cost >= 0 else {
-            return "Enter a cost of zero or more without thousands separators."
-        }
-        return nil
+        costInput.isValid(costText) ? nil : "Enter a cost of zero or more without thousands separators."
     }
 
     init(device: Device, record: ServiceRecord? = nil) {
@@ -39,9 +35,7 @@ final class ServiceRecordFormViewModel {
             kind = record.kind
             date = record.date
             serviceProvider = record.serviceProvider
-            costText = record.cost.map {
-                String($0).replacingOccurrences(of: ".", with: decimalSeparator)
-            } ?? ""
+            costText = costInput.editingText(for: record.cost)
             details = record.details
         }
     }
@@ -55,7 +49,7 @@ final class ServiceRecordFormViewModel {
         target.kind = kind
         target.date = date
         target.serviceProvider = trimmed(serviceProvider)
-        target.cost = parsedCost
+        target.cost = costInput.amount(from: costText)
         target.details = trimmed(details)
 
         if record == nil {
@@ -72,25 +66,6 @@ final class ServiceRecordFormViewModel {
 
     static func costFormat(for locale: Locale) -> FloatingPointFormatStyle<Double>.Currency {
         .currency(code: locale.currency?.identifier ?? "CAD").locale(locale)
-    }
-
-    private var parsedCost: Double? {
-        let text = trimmed(costText)
-        // A period may be a grouping separator when the locale uses another decimal separator.
-        guard decimalSeparator == "." || !text.contains(".") else { return nil }
-
-        let decimalText = text
-            .replacingOccurrences(of: decimalSeparator, with: ".")
-            .replacingOccurrences(of: "٫", with: ".")
-        let normalized = decimalText.unicodeScalars.map { scalar -> String in
-            guard scalar.properties.numericType == .decimal,
-                  let digit = scalar.properties.numericValue else {
-                return String(scalar)
-            }
-            return String(Int(digit))
-        }.joined()
-
-        return Double(normalized)
     }
 
     private func trimmed(_ text: String) -> String {

@@ -18,16 +18,14 @@ final class DeviceFormViewModel {
     var notes = ""
 
     private let device: Device?
+    private let priceInput = CurrencyAmountInput()
 
     var isEditing: Bool { device != nil }
 
-    var canSave: Bool { !trimmed(name).isEmpty && isPriceValid }
+    var canSave: Bool { !trimmed(name).isEmpty && validationMessage == nil }
 
     var validationMessage: String? {
-        if !isPriceValid {
-            return "Enter a valid price, for example 1299.99"
-        }
-        return nil
+        priceInput.isValid(priceText) ? nil : "Enter a price of zero or more without thousands separators."
     }
 
     init(device: Device? = nil) {
@@ -40,7 +38,7 @@ final class DeviceFormViewModel {
             serialNumber = device.serialNumber
             category = device.category
             purchaseDate = device.purchaseDate
-            priceText = device.purchasePrice.map { String(format: "%.2f", $0) } ?? ""
+            priceText = priceInput.editingText(for: device.purchasePrice)
             notes = device.notes
         }
     }
@@ -55,7 +53,7 @@ final class DeviceFormViewModel {
         target.serialNumber = trimmed(serialNumber)
         target.category = category
         target.purchaseDate = purchaseDate
-        target.purchasePrice = parsedPrice
+        target.purchasePrice = priceInput.amount(from: priceText)
         target.notes = trimmed(notes)
 
         if device == nil {
@@ -68,20 +66,6 @@ final class DeviceFormViewModel {
             context.rollback()
             throw error
         }
-    }
-
-    // MARK: - Helpers
-
-    /// Empty text means "no price". Accepts "1299.99" and "1299,99" (French keyboards).
-    private var parsedPrice: Double? {
-        let cleaned = trimmed(priceText).replacingOccurrences(of: ",", with: ".")
-        return cleaned.isEmpty ? nil : Double(cleaned)
-    }
-
-    private var isPriceValid: Bool {
-        if trimmed(priceText).isEmpty { return true }
-        guard let price = parsedPrice else { return false }
-        return price >= 0
     }
 
     private func trimmed(_ text: String) -> String {

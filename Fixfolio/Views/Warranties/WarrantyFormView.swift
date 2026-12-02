@@ -20,7 +20,7 @@ struct WarrantyFormView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Warranty") {
+                Section {
                     TextField("Provider", text: $viewModel.provider)
                     DatePicker(
                         "Start date",
@@ -33,6 +33,8 @@ struct WarrantyFormView: View {
                         in: viewModel.startDate...,
                         displayedComponents: .date
                     )
+                } header: {
+                    Text("Warranty")
                 } footer: {
                     if let validationMessage = viewModel.validationMessage {
                         Text(validationMessage)

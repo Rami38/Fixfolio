@@ -36,7 +36,7 @@ jobs:
 
       - name: Check receipt parser
         run: |
-          xcrun swiftc Fixfolio/Utilities/ReceiptParser.swift Tests/ReceiptParserTests.swift \
+          xcrun swiftc Fixfolio/Services/ReceiptParser.swift Tests/ReceiptParserTests.swift \
             -o "$RUNNER_TEMP/receipt-parser-tests"
           "$RUNNER_TEMP/receipt-parser-tests"
 

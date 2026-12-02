@@ -1,7 +1,7 @@
 import Foundation
 
 /// Run by the iOS Build workflow (see "Check receipt parser").
-/// Compiled together with Fixfolio/Utilities/ReceiptParser.swift only.
+/// Compiled together with Fixfolio/Services/ReceiptParser.swift only.
 @main
 struct ReceiptParserTests {
     static func main() {

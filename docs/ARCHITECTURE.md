@@ -182,7 +182,7 @@ RootTabView (TabView)
 ```
 
 - Each tab owns its own `NavigationStack` and its own `.navigationDestination(for: Device.self)`.
-- `WarrantyReminders` (Utilities) schedules a local notification 30 days before a warranty ends, after each warranty save, and cancels it on delete.
+- `WarrantyReminders` (Services) schedules a local notification 30 days before a warranty ends, after each warranty save, and cancels it on delete.
   If that date has already passed but the warranty is still active, the reminder fires 5 seconds after saving; that's the demo path.
 - `NotificationPresenter` lets the banner show while the app is open.
 
@@ -220,7 +220,9 @@ Fixfolio/                         repo root
 │  │  ├─ Warranties/              Dev B
 │  │  ├─ Service/                 Dev C
 │  │  └─ Shared/                  small reusable views (e.g. CurrencyField) — announce before adding
-│  ├─ Utilities/                  PreviewData, formatters (optional)
+│  ├─ Data/                       SampleData, PreviewData
+│  ├─ Services/                   ReceiptScanner, ReceiptParser, WarrantyReminders
+│  ├─ Utilities/                  small helpers (image resizing, currency input, save/rollback)
 │  └─ Assets.xcassets
 ├─ docs/                          ARCHITECTURE.md, TASKS.md
 └─ .github/workflows/ios-build.yml

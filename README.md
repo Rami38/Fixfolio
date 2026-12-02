@@ -10,7 +10,8 @@
 |---|---|
 | Yacoub Bakayoko | Devices, app shell (tabs, dashboard), receipt scanning, design |
 | Elias Ibaliden | Warranties and receipts |
-| [Teammate 3] | Repair and maintenance history, tests |
+| Yanis Achamou | Repair and maintenance history, shared previews and input handling |
+| Lookmane Bessam | [Role] |
 
 ## Purpose
 

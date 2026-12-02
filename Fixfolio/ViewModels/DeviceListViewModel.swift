@@ -21,6 +21,7 @@ final class DeviceListViewModel {
     /// Deleting a device also deletes its warranties and service records (cascade rule).
     func delete(_ devices: [Device], in context: ModelContext) throws {
         for device in devices {
+            device.warranties.forEach(WarrantyReminders.cancel)
             context.delete(device)
         }
         try context.saveOrRollback()

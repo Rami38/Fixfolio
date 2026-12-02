@@ -71,9 +71,11 @@ final class WarrantyFormViewModel {
         }
 
         try context.saveOrRollback()
+        WarrantyReminders.schedule(for: target)
     }
 
     static func delete(_ warranty: Warranty, in context: ModelContext) throws {
+        WarrantyReminders.cancel(for: warranty)
         context.delete(warranty)
         try context.saveOrRollback()
     }

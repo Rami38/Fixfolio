@@ -172,6 +172,20 @@ Navigation rules:
 - Each sheet *does* wrap its own content in a `NavigationStack`. That's only so the sheet gets a title and toolbar.
 - Use `.sheet(item: $selectedWarranty)` for edit sheets (`@Model` types are already `Identifiable`) and `.sheet(isPresented:)` for add sheets.
 
+### Tabs and reminders
+
+```
+RootTabView (TabView)
+├─ Devices     → DeviceListView (flow above)
+├─ Warranties  → WarrantyOverviewView: all warranties grouped Expiring soon / Active / Expired → push DeviceDetailView
+└─ Dashboard   → DashboardView: totals, coverage, next expiry, Swift Charts spending chart → push DeviceDetailView
+```
+
+- Each tab owns its own `NavigationStack` and its own `.navigationDestination(for: Device.self)`.
+- `WarrantyReminders` (Utilities) schedules a local notification 30 days before a warranty ends, after each warranty save, and cancels it on delete.
+  If that date has already passed but the warranty is still active, the reminder fires 5 seconds after saving; that's the demo path.
+- `NotificationPresenter` lets the banner show while the app is open.
+
 ## 4. Folder structure
 
 ```

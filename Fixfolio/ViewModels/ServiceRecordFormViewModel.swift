@@ -76,12 +76,21 @@ final class ServiceRecordFormViewModel {
 
     private var parsedCost: Double? {
         let text = trimmed(costText)
-        if decimalSeparator == "." {
-            return Double(text)
-        }
-        // Reject a pasted period in comma-decimal locales before normalizing.
-        guard !text.contains(".") else { return nil }
-        return Double(text.replacingOccurrences(of: decimalSeparator, with: "."))
+        // A period may be a grouping separator when the locale uses another decimal separator.
+        guard decimalSeparator == "." || !text.contains(".") else { return nil }
+
+        let decimalText = text
+            .replacingOccurrences(of: decimalSeparator, with: ".")
+            .replacingOccurrences(of: "٫", with: ".")
+        let normalized = decimalText.unicodeScalars.map { scalar -> String in
+            guard scalar.properties.numericType == .decimal,
+                  let digit = scalar.properties.numericValue else {
+                return String(scalar)
+            }
+            return String(Int(digit))
+        }.joined()
+
+        return Double(normalized)
     }
 
     private func trimmed(_ text: String) -> String {

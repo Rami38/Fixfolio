@@ -6,7 +6,6 @@ import SwiftData
 struct PreviewData {
     let container: ModelContainer
     let phone: Device
-    let laptop: Device
 
     init() {
         let calendar = Calendar.current
@@ -72,7 +71,6 @@ struct PreviewData {
             try context.save()
             self.container = container
             self.phone = phone
-            self.laptop = laptop
         } catch {
             fatalError("Could not prepare preview data: \(error)")
         }

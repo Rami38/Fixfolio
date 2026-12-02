@@ -107,7 +107,7 @@ struct WarrantyFormView: View {
             let data = try await photo.loadTransferable(type: Data.self)
             guard !Task.isCancelled, selectedPhoto == photo else { return }
 
-            if let data {
+            if let data, UIImage(data: data) != nil {
                 viewModel.receiptImageData = data
             } else {
                 errorMessage = "The selected photo could not be loaded."

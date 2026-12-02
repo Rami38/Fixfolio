@@ -56,12 +56,12 @@ final class ServiceRecordFormViewModel {
             context.insert(target)
             target.device = device
         }
-        try Self.persistChanges(in: context)
+        try context.saveOrRollback()
     }
 
     static func delete(_ record: ServiceRecord, in context: ModelContext) throws {
         context.delete(record)
-        try persistChanges(in: context)
+        try context.saveOrRollback()
     }
 
     static func costFormat(for locale: Locale) -> FloatingPointFormatStyle<Double>.Currency {
@@ -70,14 +70,5 @@ final class ServiceRecordFormViewModel {
 
     private func trimmed(_ text: String) -> String {
         text.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private static func persistChanges(in context: ModelContext) throws {
-        do {
-            try context.save()
-        } catch {
-            context.rollback()
-            throw error
-        }
     }
 }

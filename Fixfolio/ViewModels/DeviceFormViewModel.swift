@@ -60,12 +60,7 @@ final class DeviceFormViewModel {
             context.insert(target)
         }
 
-        do {
-            try context.save()
-        } catch {
-            context.rollback()
-            throw error
-        }
+        try context.saveOrRollback()
     }
 
     private func trimmed(_ text: String) -> String {

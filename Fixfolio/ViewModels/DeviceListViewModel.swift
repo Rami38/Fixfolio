@@ -23,11 +23,6 @@ final class DeviceListViewModel {
         for device in devices {
             context.delete(device)
         }
-        do {
-            try context.save()
-        } catch {
-            context.rollback()
-            throw error
-        }
+        try context.saveOrRollback()
     }
 }

@@ -70,21 +70,11 @@ final class WarrantyFormViewModel {
             target.device = device
         }
 
-        do {
-            try context.save()
-        } catch {
-            context.rollback()
-            throw error
-        }
+        try context.saveOrRollback()
     }
 
     static func delete(_ warranty: Warranty, in context: ModelContext) throws {
         context.delete(warranty)
-        do {
-            try context.save()
-        } catch {
-            context.rollback()
-            throw error
-        }
+        try context.saveOrRollback()
     }
 }

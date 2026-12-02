@@ -16,7 +16,9 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    # Intel image: the Apple Silicon (arm64) macos-15 runners were too busy
+    # and jobs were cancelled after 15 minutes in the queue.
+    runs-on: macos-15-intel
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

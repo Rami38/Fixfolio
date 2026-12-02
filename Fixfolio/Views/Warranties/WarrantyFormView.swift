@@ -17,6 +17,10 @@ struct WarrantyFormView: View {
         )
     }
 
+    private var canSave: Bool {
+        selectedPhoto == nil && viewModel.canSave
+    }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -63,6 +67,7 @@ struct WarrantyFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
+                        guard canSave else { return }
                         do {
                             try viewModel.save(in: context)
                             dismiss()
@@ -70,22 +75,12 @@ struct WarrantyFormView: View {
                             errorMessage = "The warranty could not be saved. \(error.localizedDescription)"
                         }
                     }
-                    .disabled(!viewModel.canSave)
+                    .disabled(!canSave)
                 }
             }
-            .onChange(of: selectedPhoto) { _, newPhoto in
-                guard let newPhoto else { return }
-                Task {
-                    do {
-                        guard let data = try await newPhoto.loadTransferable(type: Data.self) else {
-                            errorMessage = "The selected photo could not be loaded."
-                            return
-                        }
-                        viewModel.receiptImageData = data
-                    } catch {
-                        errorMessage = "The selected photo could not be loaded. \(error.localizedDescription)"
-                    }
-                }
+            .task(id: selectedPhoto) { [selectedPhoto] in
+                guard let selectedPhoto else { return }
+                await loadReceipt(selectedPhoto)
             }
             .alert(
                 "Warranty",
@@ -107,9 +102,30 @@ struct WarrantyFormView: View {
         }
     }
 
+    private func loadReceipt(_ photo: PhotosPickerItem) async {
+        do {
+            let data = try await photo.loadTransferable(type: Data.self)
+            guard !Task.isCancelled, selectedPhoto == photo else { return }
+
+            if let data {
+                viewModel.receiptImageData = data
+            } else {
+                errorMessage = "The selected photo could not be loaded."
+            }
+        } catch {
+            guard !Task.isCancelled, selectedPhoto == photo else { return }
+            errorMessage = "The selected photo could not be loaded. \(error.localizedDescription)"
+        }
+        selectedPhoto = nil
+    }
+
     @ViewBuilder
     private var receiptSection: some View {
         Section("Receipt") {
+            if selectedPhoto != nil {
+                ProgressView("Loading receipt photo…")
+            }
+
             if let data = viewModel.receiptImageData,
                let image = UIImage(data: data) {
                 Button {

@@ -110,5 +110,5 @@ private struct DeviceRow: View {
 
 #Preview {
     DeviceListView()
-        .modelContainer(for: Device.self, inMemory: true)
+        .modelContainer(PreviewData().container)
 }

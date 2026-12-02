@@ -6,6 +6,8 @@ import SwiftData
 @MainActor
 @Observable
 final class ServiceRecordFormViewModel {
+    static let dateFormat: Date.FormatStyle = .dateTime.year().month(.abbreviated).day()
+
     var title = ""
     var kind: ServiceKind = .repair
     var date = Date.now
@@ -58,14 +60,12 @@ final class ServiceRecordFormViewModel {
 
         if record == nil {
             context.insert(target)
-            device.serviceRecords.append(target)
+            target.device = device
         }
         try Self.persistChanges(in: context)
     }
 
     static func delete(_ record: ServiceRecord, in context: ModelContext) throws {
-        // The history observes this collection for both its rows and total.
-        record.device?.serviceRecords.removeAll { $0.id == record.id }
         context.delete(record)
         try persistChanges(in: context)
     }

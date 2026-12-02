@@ -6,6 +6,7 @@ import SwiftUI
 struct ServiceSection: View {
     @Environment(\.modelContext) private var context
     @Environment(\.locale) private var locale
+    @Query private var records: [ServiceRecord]
     @State private var isAddingRecord = false
     @State private var selectedRecord: ServiceRecord?
     @State private var deleteErrorMessage: String?
@@ -14,6 +15,13 @@ struct ServiceSection: View {
 
     init(device: Device) {
         self.device = device
+
+        let deviceID = device.persistentModelID
+        _records = Query(
+            filter: #Predicate<ServiceRecord> { $0.device?.persistentModelID == deviceID },
+            sort: \ServiceRecord.date,
+            order: .reverse
+        )
     }
 
     private var currencyFormat: FloatingPointFormatStyle<Double>.Currency {
@@ -21,7 +29,6 @@ struct ServiceSection: View {
     }
 
     var body: some View {
-        let records = device.serviceRecords.sorted { $0.date > $1.date }
         let totalCost = records.compactMap(\.cost).reduce(0, +)
 
         Section("Repair & Maintenance") {
@@ -48,21 +55,13 @@ struct ServiceSection: View {
         .sheet(item: $selectedRecord) { record in
             ServiceRecordFormView(device: device, record: record)
         }
-        .alert(
-            "Couldn't Delete Record",
-            isPresented: Binding(
-                get: { deleteErrorMessage != nil },
-                set: { if !$0 { deleteErrorMessage = nil } }
-            )
-        ) {
-            Button("OK", role: .cancel) { deleteErrorMessage = nil }
-        } message: {
-            Text(deleteErrorMessage ?? "")
-        }
+        .modifier(ServiceRecordErrorAlert(title: "Couldn't Delete Record", message: $deleteErrorMessage))
     }
 
     private func recordRow(_ record: ServiceRecord) -> some View {
-        Button {
+        let dateFormat = ServiceRecordFormViewModel.dateFormat
+
+        return Button {
             selectedRecord = record
         } label: {
             HStack(spacing: 12) {
@@ -72,7 +71,7 @@ struct ServiceSection: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(record.title)
-                    Text("\(record.kind.displayName) · \(record.date, format: .dateTime.year().month(.abbreviated).day())")
+                    Text("\(record.kind.displayName) · \(record.date, format: dateFormat)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

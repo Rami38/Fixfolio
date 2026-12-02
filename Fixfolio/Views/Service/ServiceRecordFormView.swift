@@ -49,17 +49,7 @@ struct ServiceRecordFormView: View {
                         .disabled(!viewModel.canSave)
                 }
             }
-            .alert(
-                "Couldn't Save Record",
-                isPresented: Binding(
-                    get: { saveErrorMessage != nil },
-                    set: { if !$0 { saveErrorMessage = nil } }
-                )
-            ) {
-                Button("OK", role: .cancel) { saveErrorMessage = nil }
-            } message: {
-                Text(saveErrorMessage ?? "")
-            }
+            .modifier(ServiceRecordErrorAlert(title: "Couldn't Save Record", message: $saveErrorMessage))
         }
     }
 

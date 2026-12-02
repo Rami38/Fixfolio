@@ -49,6 +49,27 @@ struct ReceiptParserTests {
         precondition(french.receiptNumber == "7781", "fr receipt #: \(String(describing: french.receiptNumber))")
         precondition(sameDay(french.purchaseDate, 2026, 10, 15), "fr date: \(String(describing: french.purchaseDate))")
 
+        // Main product and brand.
+        precondition(english.mainItem == ReceiptParser.Item(name: "Headphones", price: 199.00),
+                     "item: \(String(describing: english.mainItem))")
+        precondition(english.brand == nil, "brand: \(String(describing: english.brand))")
+        precondition(french.mainItem == nil, "fr item: \(String(describing: french.mainItem))")
+
+        let apple = ReceiptParser.parse([
+            "Apple Store Sainte-Catherine",
+            "Nov 20, 2026",
+            "IPHONE 15 PRO 128GB 1,399.00",
+            "APPLECARE+ 229.00",
+            "Subtotal 1,628.00",
+            "TOTAL 1,871.70",
+        ], now: now)
+        precondition(apple.mainItem == ReceiptParser.Item(name: "IPHONE 15 PRO 128GB", price: 1399.00),
+                     "apple item: \(String(describing: apple.mainItem))")
+        precondition(apple.brand == "Apple", "apple brand: \(String(describing: apple.brand))")
+        precondition(apple.total == 1871.70, "apple total: \(String(describing: apple.total))")
+        precondition(ReceiptParser.brand(in: ["USB-C CHARGER"]) == nil, "no brand inside other words")
+        precondition(ReceiptParser.brand(in: ["Samsung Galaxy S24"]) == "Samsung")
+
         // Amount formats.
         precondition(ReceiptParser.amounts(in: "$1,299.99") == [1299.99])
         precondition(ReceiptParser.amounts(in: "1.299,99 €") == [1299.99])

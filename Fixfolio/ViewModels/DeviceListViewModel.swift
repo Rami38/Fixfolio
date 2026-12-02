@@ -18,6 +18,12 @@ final class DeviceListViewModel {
         }
     }
 
+    /// Adds the demo devices from SampleData (can be loaded more than once).
+    func loadSampleData(in context: ModelContext) throws {
+        SampleData.insert(into: context)
+        try context.saveOrRollback()
+    }
+
     /// Deleting a device also deletes its warranties and service records (cascade rule).
     func delete(_ devices: [Device], in context: ModelContext) throws {
         for device in devices {

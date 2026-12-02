@@ -22,22 +22,26 @@ struct DashboardView: View {
                         StatCard(
                             title: "Devices",
                             value: "\(summary.deviceCount)",
-                            systemImage: "laptopcomputer.and.iphone"
+                            systemImage: "laptopcomputer.and.iphone",
+                            color: .indigo
                         )
                         StatCard(
                             title: "Under warranty",
                             value: "\(summary.coveredDeviceCount) of \(summary.deviceCount)",
-                            systemImage: "checkmark.shield"
+                            systemImage: "checkmark.shield",
+                            color: .green
                         )
                         StatCard(
                             title: "Spent on devices",
                             value: summary.totalPurchaseCost.formatted(currency),
-                            systemImage: "cart"
+                            systemImage: "cart",
+                            color: .blue
                         )
                         StatCard(
                             title: "Spent on service (\(summary.serviceRecordCount))",
                             value: summary.totalServiceCost.formatted(currency),
-                            systemImage: "wrench.and.screwdriver"
+                            systemImage: "wrench.and.screwdriver",
+                            color: .orange
                         )
                     }
                     .listRowBackground(Color.clear)
@@ -54,7 +58,10 @@ struct DashboardView: View {
                                             ? Color.orange : Color.secondary
                                     )
                             } label: {
-                                Label(device.name, systemImage: device.category.systemImage)
+                                HStack(spacing: 12) {
+                                    DeviceIconView(device: device, size: 36)
+                                    Text(device.name)
+                                }
                             }
                         }
                     }
@@ -68,7 +75,9 @@ struct DashboardView: View {
                                 y: .value("Category", point.category)
                             )
                             .foregroundStyle(by: .value("Type", point.type))
+                            .cornerRadius(4)
                         }
+                        .chartForegroundStyleScale(["Purchase": Color.indigo, "Service": Color.orange])
                         .chartXAxis {
                             AxisMarks { value in
                                 AxisGridLine()
@@ -106,12 +115,15 @@ private struct StatCard: View {
     let title: String
     let value: String
     let systemImage: String
+    let color: Color
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Image(systemName: systemImage)
                 .font(.title3)
-                .foregroundStyle(.tint)
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(color.gradient, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
             Text(value)
                 .font(.title3.bold())
                 .lineLimit(1)
@@ -123,7 +135,7 @@ private struct StatCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding()
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 

@@ -66,9 +66,7 @@ private struct WarrantyOverviewRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: device.category.systemImage)
-                .foregroundStyle(.tint)
-                .frame(width: 28)
+            DeviceIconView(device: device, size: 36)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(device.name)

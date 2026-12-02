@@ -10,9 +10,12 @@ struct DeviceDetailView: View {
 
     var body: some View {
         List {
+            header
+
             Section("Device") {
                 LabeledContent("Category") {
                     Label(device.category.displayName, systemImage: device.category.systemImage)
+                        .foregroundStyle(device.category.color)
                 }
                 optionalRow("Brand", device.brand)
                 optionalRow("Model", device.modelName)
@@ -42,6 +45,7 @@ struct DeviceDetailView: View {
             ServiceSection(device: device)    // Dev C
         }
         .navigationTitle(device.name)
+        .navigationBarTitleDisplayMode(.inline)   // the header already shows the name in large type
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Edit") { isEditing = true }
@@ -49,6 +53,46 @@ struct DeviceDetailView: View {
         }
         .sheet(isPresented: $isEditing) {
             DeviceFormView(device: device)
+        }
+    }
+
+    /// Big picture, name and warranty status at the top of the screen.
+    private var header: some View {
+        Section {
+            VStack(spacing: 10) {
+                DeviceIconView(device: device, size: 110)
+                    .shadow(color: device.category.color.opacity(0.35), radius: 12, y: 6)
+
+                Text(device.name)
+                    .font(.title2.bold())
+                    .multilineTextAlignment(.center)
+
+                let subtitle = [device.brand, device.modelName].filter { !$0.isEmpty }.joined(separator: " · ")
+                if !subtitle.isEmpty {
+                    Text(subtitle)
+                        .foregroundStyle(.secondary)
+                }
+
+                warrantyBadge
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 8)
+            .listRowBackground(Color.clear)
+        }
+    }
+
+    @ViewBuilder
+    private var warrantyBadge: some View {
+        if let warranty = device.warranties.filter(\.isActive).min(by: { $0.endDate < $1.endDate }) {
+            if warranty.daysRemaining <= WarrantyOverviewViewModel.soonThreshold {
+                StatusBadge(text: "Warranty ends in \(warranty.daysRemaining) days", systemImage: "exclamationmark.shield", color: .orange)
+            } else {
+                StatusBadge(text: "Under warranty", systemImage: "checkmark.shield", color: .green)
+            }
+        } else if !device.warranties.isEmpty {
+            StatusBadge(text: "Warranty expired", systemImage: "xmark.shield", color: .red)
+        } else {
+            StatusBadge(text: "No warranty added", systemImage: "shield", color: .secondary)
         }
     }
 
